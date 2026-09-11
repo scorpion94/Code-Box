@@ -2,7 +2,10 @@ all:
   children:
     oracle:
       hosts:
-        vm-ol8-01:
+        # vm-ol8-01:
+        vm-oracle-golden-01:
+          ansible_host: 10.100.145.24
+          ansible_user: ljarsetz
     apache:
       hosts:
         vm-ubuntu01:

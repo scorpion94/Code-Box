@@ -1,0 +1,56 @@
+
+services:
+
+  cdb1:
+    build:
+      context: ../oracledb/
+      dockerfile: Dockerfile
+    image: oracledb:latest
+    container_name: cdb1
+    ports:
+      - "1521:1521"
+    env_file:
+      - ../oracledb/.env.oracledb
+    environment:
+      ORACLE_PWD: manager2
+    networks:
+      - oracle-net
+    volumes:
+      - cdb1-data:/opt/oracle/oradata
+      - cdb1-apex:/opt/oracle/apex_242
+    healthcheck:
+      # Check for .apex_install file - since apex takes longest to install
+      test: ["CMD-SHELL", "test -f /opt/oracle/apex_242/.apex_installed"]
+      interval: 10s
+      timeout: 5s
+      retries: 60
+      start_period: 60s
+
+
+  cdb2:
+    build:
+      context: ../oracledb/
+      dockerfile: Dockerfile
+    image: oracledb:latest
+    container_name: cdb2
+    ports:
+      - "1522:1521"
+    env_file:
+      - ../oracledb/.env.oracledb
+    environment:
+      ORACLE_PWD: manager2
+    networks:
+      - oracle-net
+    volumes:
+      - cdb2-data:/opt/oracle/oradata
+      - cdb2-apex:/opt/oracle/apex_242
+
+networks:
+  oracle-net:
+    name: oracle-net
+
+volumes:
+  cdb1-data:
+  cdb1-apex:
+  cdb2-data:
+  cdb2-apex:

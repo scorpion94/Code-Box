@@ -1,5 +1,7 @@
 services:
   database:
+    build:
+      context: ../oracledb/
     image: oracledb:latest
     container_name: oracledb
     ports:
@@ -20,6 +22,8 @@ services:
       start_period: 60s
 
   ords:
+    build:
+      context: ../ords
     image: ords:25.4
     container_name: ords
     depends_on:

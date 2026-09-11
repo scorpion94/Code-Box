@@ -1,22 +1,23 @@
+---
 - name: "Check if packages are available"
   block:
     - name: "Print Ansible OS"
-      ansible.builtin.debug: 
+      ansible.builtin.debug:
         msg: "OS => {{ ansible_facts['distribution'] }}_{{ ansible_facts['distribution_major_version'] | default('xx') }}"
 
     - name: "Gather Package Infos"
       ansible.builtin.package_facts:
         manager:
           - auto
-    
+
     - name: "Generate os_family for required_packages"
       ansible.builtin.set_fact:
         os_fam: "{{ ansible_facts['distribution'] }}_{{ ansible_facts['distribution_major_version'] | default('') }}"
-    
+
     - name: "Generate os_required_package_list"
       ansible.builtin.set_fact:
         os_required_packages: "{{ required_packages[os_fam] | default() }}"
-    
+
     - name: "Evaluate missing packages"
       ansible.builtin.set_fact:
         missing_packages: >-

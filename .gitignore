@@ -1,5 +1,6 @@
 .vscode/
 ansible/playbooks/
+ansible/inventory/ansible_hosts.yml
 *password*
 *.zip
 *.pem
@@ -7,3 +8,4 @@ ansible/playbooks/
 *learn*
 *lesson*
 .env
+*.pyc

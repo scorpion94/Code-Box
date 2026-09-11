@@ -17,10 +17,9 @@
     fail_msg: "Volume {{ u_device }} is not mounted"
     success_msg: "Volume {{ u_device }} is mounted"
 
-
 - name: "Set fact for Volume"
-  set_fact:
-    u01_device: "{{ ansible_facts.mounts | selectattr('mount','equalto',u_device) | first }}"
+  ansible.builtin.set_fact:
+    u01_device: "{{ ansible_facts.mounts | selectattr('mount', 'equalto', u_device) | first }}"
 
 - name: "Debug"
   ansible.builtin.debug:
