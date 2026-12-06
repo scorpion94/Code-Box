@@ -9,3 +9,4 @@ ansible/inventory/ansible_hosts.yml
 *lesson*
 .env
 *.pyc
+.DS_Store
