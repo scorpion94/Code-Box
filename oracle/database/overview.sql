@@ -1,167 +1,149 @@
-set echo off
-set feedback off
-set verify off
-set pages 100
-set lines 120
+/*
+    overview.sql - Überblick über die verbundene Oracle-Datenbank
 
-column name format a8
-column flashb format a6
-column db_role format a18
-column created format a14
-column RESETLOGS_TIME format a14
-column open_mode format a12
-column lmode format a6
-column force_logging format a13
-column NLS_CHARACTERSET format a16
-column NLS_NCHAR_CHARACTERSET format a22
-column local_undo format a10
-column Block_change_tracking format a21
-column host_name format a28
-column "in" format 99
-column iname format a10
-column STARTUP_TIME format a15
-column instance format a8
-column tid format 99
-column enabled format a10
-column groups format 99
-column comp_name format a43
-column modified format a20
-column PATCH_ID format 99999999
-column PATCH_UID format 99999999
-column DESCRIPTION format a80
-column applied format a9
-column bundle format a5
-column zeit format a14
-column ACTION format a10
-column NAMESPACE format a10
-column comments format a50
-column zeitpunkt format a20
-column CPU_COUNT format 999
-column Cores format 99
-column Sockets format 99
-column DB_NAME format a9
-column "Id" format 99
-column start_time format a17
-column filename format a25
-col "RSL scheme 1" format 9,999,999,999,999,999
-col "current value" format 9,999,999,999,999,999
+    Zeigt Datenbankstatus, Logging, Zeichensätze, Local Undo und
+    Block Change Tracking. Listet außerdem installierte Komponenten,
+    die SQL-Patchhistorie, die Zeitzonendatei, abweichende
+    Initialisierungsparameter und die Oracle-Version auf.
 
-select dbid,name,to_char(created, 'dd.mm.yy HH24:mi') created,to_char(RESETLOGS_TIME, 'dd.mm.yy HH24:mi') RESETLOGS_TIME,OPEN_MODE,DATABASE_ROLE db_role,log_mode,FLASHBACK_ON flashb from v$database;
+    In SQL*Plus mit der Zieldatenbank verbinden und aus dem
+    Repository-Hauptverzeichnis @oracle/database/overview.sql ausführen.
+    Das Konto benötigt Lesezugriff auf die abgefragten Views.
+*/
 
-select vd.force_logging
-  ,nls1.value NLS_CHARACTERSET
-  ,nls2.value NLS_NCHAR_CHARACTERSET
-  ,nvl(lu.property_value, 'unknown') local_undo
-from v$database vd
-join nls_database_parameters nls1 on nls1.parameter = 'NLS_CHARACTERSET'
-join nls_database_parameters nls2 on nls2.parameter = 'NLS_NCHAR_CHARACTERSET'
-left outer join database_properties lu on lu.property_name = 'LOCAL_UNDO_ENABLED';
-
-select status Block_change_tracking from V$BLOCK_CHANGE_TRACKING;
-
-column status format a13
-column NAME format a40
-column DBID format 999999999999
-
-select NAME
-  ,DBID
-  ,OPEN_MODE
-  ,restricted
-  ,RECOVERY_STATUS RECOVERY
-  ,sum(total_size)/1024/1024 ts_MB
-from v$pdbs
-group by grouping sets((name, dbid, open_mode, restricted, RECOVERY_STATUS)
-  ,()
-  )
-order by 1;
-
-set lines 150
-column status format a8
-
-select INSTANCE_NUMBER "in",INSTANCE_NAME iname,HOST_NAME,VERSION,to_char(STARTUP_TIME, 'dd.mm.yy HH24:mi') STARTUP_TIME,STATUS,LOGINS from gv$instance;
-
-set lines 120
-
-set lines 125
-column status format a10
-
-SELECT INSTANCE,THREAD# tid,STATUS,ENABLED,GROUPS,to_char(OPEN_TIME, 'dd.mm.yy hh24:mi:ss') OPEN_TIME,to_char(CHECKPOINT_TIME, 'dd.mm.yy hh24:mi:ss') CHECKPOINT_TIME,to_char(LAST_REDO_TIME, 'dd.mm.yy hh24:mi:ss') LAST_REDO_TIME FROM GV$THREAD order by 1,2,3;
-
-set lines 120
-column status format a7
-column version format a14
-
-select comp_name,version,status,modified from DBA_REGISTRY order by comp_name;
-
-set lines 145
-column status format a8
-column VERSION format a9
-column ACTION format a8
+SET SQLPROMPT " "
+SET SQLNUMBER OFF
+SET ECHO OFF
+SET TERMOUT ON
+SET FEEDBACK OFF
+SET HEADING ON
+SET PAUSE OFF
+SET SQLTERMINATOR ON
+SET LINESIZE 170
+SET PAGESIZE 1000
+SET TAB OFF
+SET TRIMOUT ON
+SET TRIMSPOOL ON
+SET WRAP ON
+SET RECSEP OFF
 
 PROMPT
-PROMPT sqlpatch information (Short Summary)
+PROMPT === Datenbankstatus ===
 
-select PATCH_ID,PATCH_UID,ACTION,STATUS,substr(ACTION_TIME,1,9) applied,DESCRIPTION from dba_registry_sqlpatch order by action_time;
+COLUMN dbid           FORMAT 9999999999
+COLUMN db_name        FORMAT A9 HEADING 'NAME'
+COLUMN created        FORMAT A16
+COLUMN resetlogs_time FORMAT A16
+COLUMN open_mode      FORMAT A20
+COLUMN db_role        FORMAT A18
+COLUMN log_mode       FORMAT A12
+COLUMN flashback_on   FORMAT A18
 
-set lines 120
-column ACTION format a10
-column VERSION format a22
+SELECT dbid,
+       name AS db_name,
+       TO_CHAR(created, 'DD.MM.YYYY HH24:MI') AS created,
+       TO_CHAR(resetlogs_time, 'DD.MM.YYYY HH24:MI') AS resetlogs_time,
+       open_mode,
+       database_role AS db_role,
+       log_mode,
+       flashback_on
+FROM   v$database;
 
-select to_char(ACTION_TIME, 'dd.mm.yy HH24:MI') zeit,ACTION,VERSION,comments from DBA_REGISTRY_HISTORY order by action_time;
+PROMPT
+PROMPT === Force Logging, Zeichensaetze und Local Undo ===
 
-prompt
-PROMPT CPU-Statistik
+COLUMN force_logging         FORMAT A39
+COLUMN nls_characterset      FORMAT A20
+COLUMN nls_nchar_characterset FORMAT A22
+COLUMN local_undo            FORMAT A10
 
-set lines 80
-column dbid format 9999999999
-column VERSION format a17
+SELECT d.force_logging,
+       cs.value AS nls_characterset,
+       ncs.value AS nls_nchar_characterset,
+       NVL(lu.property_value, 'unknown') AS local_undo
+FROM   v$database d
+JOIN   nls_database_parameters cs
+       ON cs.parameter = 'NLS_CHARACTERSET'
+JOIN   nls_database_parameters ncs
+       ON ncs.parameter = 'NLS_NCHAR_CHARACTERSET'
+LEFT JOIN database_properties lu
+       ON lu.property_name = 'LOCAL_UNDO_ENABLED';
 
-select dbid
-  ,to_char(TIMESTAMP, 'dd.mm.yy HH24:mi:ss') zeitpunkt
---      ,VERSION
-  ,CPU_COUNT
-  ,CPU_CORE_COUNT Cores
-  ,CPU_SOCKET_COUNT Sockets
-from DBA_CPU_USAGE_STATISTICS
-order by TIMESTAMP;
+PROMPT
+PROMPT === Block Change Tracking ===
 
-set lines 120
-column HOST_NAME format a25
-column VERSION format a12
-column INAME format a9
+COLUMN block_change_tracking FORMAT A21
 
-select DB_NAME
-  ,INSTANCE_NAME iname
-  ,HOST_NAME
-  ,to_char(STARTUP_TIME, 'dd.mm.yy HH24:mi:ss') start_time
-  ,VERSION
-  ,DBID
-  ,INSTANCE_NUMBER "Id"
-from (
-  select *
-  from DBA_HIST_DATABASE_INSTANCE
-  order by STARTUP_TIME desc
-)
-where rownum < 11
-order by STARTUP_TIME;
+SELECT status AS block_change_tracking
+FROM   v$block_change_tracking;
 
-set feedback on
+PROMPT
+PROMPT === Installierte Datenbankkomponenten ===
 
-select current_scn "SCN current value",
-  ((((to_number(to_char(sysdate,'YYYY'))-1988)*12*31*24*60*60) +
-  ((to_number(to_char(sysdate,'MM'))-1)*31*24*60*60) +
-  (((to_number(to_char(sysdate,'DD'))-1))*24*60*60) +
-  (to_number(to_char(sysdate,'HH24'))*60*60) +
-  (to_number(to_char(sysdate,'MI'))*60) +
-  (to_number(to_char(sysdate,'SS')))) * (16*1024)) "RSL scheme 1",
-  round(current_scn /((((to_number(to_char(sysdate,'YYYY'))-1988)*12*31*24*60*60) +
-  ((to_number(to_char(sysdate,'MM'))-1)*31*24*60*60) +
-  (((to_number(to_char(sysdate,'DD'))-1))*24*60*60) +
-  (to_number(to_char(sysdate,'HH24'))*60*60) +
-  (to_number(to_char(sysdate,'MI'))*60) +
-  (to_number(to_char(sysdate,'SS')))) * (16*1024))*100,5) "% to RSL scheme 1"
-from v$database;
+COLUMN comp_name FORMAT A60 WORD_WRAPPED
+COLUMN version   FORMAT A30
+COLUMN status    FORMAT A11
+COLUMN modified  FORMAT A20
 
-column version format 999
+SELECT comp_name,
+       version,
+       status,
+       modified
+FROM   dba_registry
+ORDER BY comp_name;
 
-select filename "TIMEZONE File", version from V$TIMEZONE_FILE;
+PROMPT
+PROMPT === SQL-Patchhistorie ===
+
+COLUMN patch_id    FORMAT 9999999999
+COLUMN patch_uid   FORMAT 9999999999
+COLUMN action      FORMAT A8
+COLUMN patch_time  FORMAT A16
+COLUMN description FORMAT A100 WORD_WRAPPED
+
+SET FEEDBACK ON
+SELECT p.patch_id,
+       p.patch_uid,
+       p.action,
+       p.status,
+       TO_CHAR(p.action_time, 'DD.MM.YYYY HH24:MI') AS patch_time,
+       p.description
+FROM   dba_registry_sqlpatch p
+ORDER BY p.action_time;
+SET FEEDBACK OFF
+
+PROMPT
+PROMPT === Zeitzonendatei ===
+
+COLUMN filename   FORMAT A25 HEADING 'TIMEZONE FILE'
+COLUMN tz_version FORMAT 999999 HEADING 'VERSION'
+
+SELECT filename,
+       version AS tz_version
+FROM   v$timezone_file;
+
+PROMPT
+PROMPT === Initialisierungsparameter mit ISDEFAULT ungleich TRUE ===
+
+COLUMN inst_id     FORMAT 9999 HEADING 'INST'
+COLUMN param_name  FORMAT A60 HEADING 'NAME'
+COLUMN param_value FORMAT A100 HEADING 'VALUE'
+
+SELECT p.inst_id,
+       p.name AS param_name,
+       p.value AS param_value
+FROM   gv$parameter p
+WHERE  p.isdefault <> 'TRUE'
+ORDER BY p.name, p.inst_id;
+
+PROMPT
+PROMPT === Oracle-Version ===
+
+COLUMN banner_full FORMAT A100 WORD_WRAPPED
+
+SELECT banner_full
+FROM   v$version;
+
+PROMPT
+SET SQLNUMBER ON
+SET SQLPROMPT "SQL> "
